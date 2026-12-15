@@ -1,0 +1,19 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.idea/
+.continue/
+customer/
+customers/
+*.dxf
+
+# local notes, prototypes and experiments (not part of the published tool)
+CLAUDE.md
+spline2arc.py
+experiments/
+
+# build output
+build/
+*.egg-info/

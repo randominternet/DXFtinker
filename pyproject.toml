@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dxf-check-fix"
+version = "0.1.0"
+description = "Check customer DXF files for common import and CNC issues and optionally normalise them."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "DXF Tool" }]
+license = { text = "MIT" }
+dependencies = [
+  "ezdxf>=1.1.0",
+  "numpy>=1.26",
+]
+
+[project.scripts]
+dxf-check-fix = "dxf_check_fix:main"
+
+[tool.setuptools]
+py-modules = ["dxf_check_fix"]
