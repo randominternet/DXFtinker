@@ -327,13 +327,15 @@ def circle_key(center, radius, layer=None, tol=1e-3):
 
 
 def arc_key(center, radius, start_angle, end_angle, layer=None, tol=1e-3):
-    """Tolerance-aware key for an arc on a layer."""
+    """Tolerance-aware key for an arc on a layer.
+
+    DXF arcs always run counter-clockwise from start to end angle, so (start, end) must stay in that
+    order: 90->270 is the left half of a circle and 270->90 the right half. Angles are taken mod 360.
+    """
     center = snap_point(center, tol)
     radius = snap_value(radius, tol)
-    s = snap_value(start_angle, tol)
-    e = snap_value(end_angle, tol)
-    if s > e:
-        s, e = e, s
+    s = snap_value(start_angle % 360.0, tol) % 360.0
+    e = snap_value(end_angle % 360.0, tol) % 360.0
     if layer is not None:
         return (layer, "ARC", center, radius, s, e)
     return ("ARC", center, radius, s, e)
