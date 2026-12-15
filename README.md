@@ -44,7 +44,7 @@ What it looks for:
 | Splines (curves), especially weighted ("rational") or straight (degree-1) ones | Many CAM programs skip splines or draw them wrongly. |
 | Splines marked "closed" but not periodic | Importers disagree on how to read them. |
 | Exact duplicate lines, arcs and circles | The machine cuts the same path twice. |
-| Near-duplicate lines (see `--near-gap`) | An outline drawn twice slightly apart: cut twice, or a sliver of material. |
+| Near-duplicate lines (see `--near-dups`) | An outline drawn twice slightly apart: cut twice, or a sliver of material. |
 | 3D polylines with only two points | Some programs drop them. |
 | Zero scale on a block, zero-length extrusion | Geometry collapses or vanishes in some programs. |
 | Text, dimensions, hatches, solids | Usually dropped by CNC importers; check nothing important relies on them. |
@@ -53,9 +53,9 @@ What it looks for:
 
 Options:
 
-- `--near-gap DIST` (default `0.5`): also report lines that repeat another line within `DIST`
-  drawing units (usually mm), and say how many `fix --near-dups` would remove. Use `--near-gap 0` to
-  skip this check, for example on large presentation drawings where it is just noise.
+- `--near-dups DIST` (default `0.5`): also report lines that repeat another line within `DIST`
+  drawing units (usually mm), and say how many `fix --near-dups DIST` would remove. It's the same
+  option as on `fix`, but `check` only reports. Use `--near-dups 0` to skip this check, for example on large presentation drawings where it is just noise.
 - `--json`: machine-readable output instead of text.
 
 ### `fix`: write a cleaned copy

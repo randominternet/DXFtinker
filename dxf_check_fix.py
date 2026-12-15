@@ -115,7 +115,7 @@ def flatten_2d(point):
             return (0.0, 0.0)
 
 
-def check(path, near_gap=0.5):
+def check(path, near_dups=0.5):
     problems = []
     try:
         doc = ezdxf.readfile(path)
@@ -225,14 +225,14 @@ def check(path, near_gap=0.5):
         problems.append(f"could not compute extents: {exc}")
 
     # 8. Lines repeated within a small gap (dry run of fix --near-dups on this in-memory copy)
-    if near_gap:
+    if near_dups:
         remove_duplicate_lines(ms)
-        st = remove_near_duplicate_lines(ms, near_gap)
+        st = remove_near_duplicate_lines(ms, near_dups)
         if st["offset_removed"] or st["collinear_removed"]:
             problems.append(
-                f"{st['offset_removed']} LINE(s) are offset copies of another outline within {near_gap} drawing "
+                f"{st['offset_removed']} LINE(s) are offset copies of another outline within {near_dups} drawing "
                 f"units (+{st['stubs_removed']} short joiners), {st['collinear_removed']} lie on top of another "
-                f"line; 'fix --near-dups {near_gap}' removes them")
+                f"line; 'fix --near-dups {near_dups}' removes them")
     return problems
 
 
@@ -829,15 +829,18 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check"); c.add_argument("files", nargs="+"); c.add_argument("--json", action="store_true")
-    c.add_argument("--near-gap", type=float, default=0.5, metavar="DIST",
-                   help="report LINEs repeated within DIST drawing units (0 to turn off; default 0.5)")
+    c.add_argument("--near-dups", dest="near_dups", type=float, default=0.5, metavar="DIST",
+                   help="report LINEs that repeat another LINE within DIST drawing units, i.e. what "
+                        "'fix --near-dups DIST' would remove (default 0.5; 0 turns this check off)")
     f = sub.add_parser("fix"); f.add_argument("file"); f.add_argument("-o", "--out")
     f.add_argument("--splines", choices=["keep", "arcs", "flatten"], default="arcs")
     f.add_argument("--tol", type=float, default=0.01)
-    f.add_argument("--near-dups", type=float, default=None, metavar="DIST",
+    f.add_argument("--near-dups", dest="near_dups", type=float, default=None, metavar="DIST",
                    help="also remove LINEs that repeat another LINE within DIST drawing units, e.g. an outline "
                         "drawn twice 0.25 mm apart (off unless given; try 0.5)")
     f.add_argument("--json", action="store_true")
+    for p in (c, f):  # --near-gap: old name of --near-dups, still accepted but not shown in --help
+        p.add_argument("--near-gap", dest="near_dups", type=float, default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     v = sub.add_parser("verify"); v.add_argument("file");
     v.add_argument("--compare", help="Optional second file to compare versus the source")
     v.add_argument("--json", action="store_true")
@@ -851,7 +854,7 @@ def main():
             summary = dxf_summary(doc)
             if not a.json:
                 print_dxf_summary(summary, f"check file: {p}")
-            probs = check(str(p), a.near_gap)
+            probs = check(str(p), a.near_dups)
             entry = {"file": str(p), "problems": probs, "summary": summary}
             results.append(entry)
             bad += bool(probs)
