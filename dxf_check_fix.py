@@ -40,12 +40,16 @@ def convert_true_spline_to_geometry(ms, e, tol=0.01):
     """Convert a true arc/circle/line spline to plain DXF geometry. Returns True when converted."""
     layer = e.dxf.layer
     if e.dxf.degree == 1:
+        # a degree-1 spline passes through its control points in order: one LINE per segment.
+        # Closure comes from the points themselves, not the spline's closed flag.
         pts = [tuple(p[:2]) for p in e.control_points]
-        if len(pts) >= 2:
-            ms.add_line(pts[0], pts[-1], dxfattribs={"layer": layer})
-            ms.delete_entity(e)
-            return True
-        return False
+        segments = [(a, b) for a, b in zip(pts, pts[1:]) if math.dist(a, b) > 1e-9]
+        if not segments:
+            return False
+        for a, b in segments:
+            ms.add_line(a, b, dxfattribs={"layer": layer})
+        ms.delete_entity(e)
+        return True
 
     points = [(p.x, p.y) for p in e.flattening(tol)]
     if len(points) < 3:
