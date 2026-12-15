@@ -17,3 +17,6 @@ experiments/
 # build output
 build/
 *.egg-info/
+
+# local tool settings
+.claude/

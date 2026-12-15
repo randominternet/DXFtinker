@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DXF Check / Fix</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #dcdcd6;
+    --accent: #2457c5; --removed: #d22d2d; --added: #13895a; --unchanged: #2b2b2b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  body { display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; font-weight: 650; }
+  label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+  select, input[type=number] { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+  input[type=number] { width: 72px; }
+  button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  main { display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
+  aside { overflow: auto; padding: 14px 16px; background: var(--panel); border-right: 1px solid var(--line); }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 6px; }
+  aside h2:first-child { margin-top: 0; }
+  aside ul { margin: 0; padding-left: 18px; }
+  aside li { margin: 4px 0; }
+  .muted { color: var(--muted); }
+  .ok { color: var(--added); font-weight: 600; }
+  .err { color: var(--removed); font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 2px 0; vertical-align: top; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .swatch { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+  #stage { position: relative; min-width: 0; min-height: 0; }
+  #canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; background: #fff; touch-action: none; }
+  #canvas.dragging { cursor: grabbing; }
+  .toolbar { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; }
+  .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  #drop { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); pointer-events: none; }
+  #drop.hidden { display: none; }
+  #drop .box { border: 2px dashed var(--line); border-radius: 12px; padding: 40px 56px; background: rgba(255,255,255,.85); }
+  #stage.dragover #drop { display: grid; }
+  #stage.dragover #drop .box { border-color: var(--accent); color: var(--accent); }
+  #coords { position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; background: rgba(255,255,255,.8); padding: 2px 6px; border-radius: 4px; }
+  #status { color: var(--muted); }
+  #status.busy::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>DXF Check / Fix</h1>
+  <button id="open" class="primary" disabled>Open DXF…</button>
+  <input id="file" type="file" accept=".dxf,.DXF" hidden>
+  <label>Splines
+    <select id="splines">
+      <option value="arcs" selected>arcs: true arcs, circles, lines</option>
+      <option value="flatten">flatten: short straight segments</option>
+      <option value="keep">keep as splines</option>
+    </select>
+  </label>
+  <label title="Maximum deviation when curves are converted, in drawing units">Tolerance
+    <input id="tol" type="number" value="0.01" step="0.005" min="0.0001">
+  </label>
+  <label title="Lines that repeat another line within this distance (drawing units) are reported, and removed if ticked">
+    <input id="nearOn" type="checkbox"> Remove near-duplicates within
+    <input id="near" type="number" value="0.5" step="0.05" min="0">
+  </label>
+  <button id="download" disabled>Download fixed DXF</button>
+  <span id="status" class="busy">Loading Python in your browser…</span>
+</header>
+<main>
+  <aside id="side">
+    <h2>About</h2>
+    <p class="muted">Open or drop a DXF file. It is checked and fixed inside this browser tab and is never uploaded.</p>
+    <h2>Legend</h2>
+    <div><span class="swatch" style="background:var(--unchanged)"></span>unchanged</div>
+    <div><span class="swatch" style="background:var(--removed)"></span>removed by fix</div>
+    <div><span class="swatch" style="background:var(--added)"></span>added by fix (e.g. a spline turned into an arc)</div>
+    <p class="muted">Drag to pan, scroll to zoom, double-click to fit. Exact duplicates that were removed look the same as the copy that stays, so they are counted but not drawn.</p>
+    <div id="report"></div>
+  </aside>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+    <div class="toolbar">
+      <div class="seg" id="mode">
+        <button data-mode="before">Before</button>
+        <button data-mode="after">After</button>
+        <button data-mode="changes" class="on">Changes</button>
+      </div>
+      <button id="fit">Fit</button>
+    </div>
+    <div id="drop"><div class="box">Drop a DXF file here</div></div>
+    <div id="coords"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

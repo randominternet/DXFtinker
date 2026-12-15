@@ -16,6 +16,24 @@ You need Python 3.9 or newer. From this project folder:
 This installs the `dxf-check-fix` command. You can also run the script directly without installing:
 `python3 dxf_check_fix.py ...` (it needs `ezdxf` and `numpy`).
 
+## Browser app (preview)
+
+`web/` is a version that runs entirely in a web browser, with nothing to install. Open a DXF (or drop it
+on the page) and it is checked and fixed inside the browser tab; the file is never uploaded anywhere.
+It shows the drawing before and after, highlights what `fix` removed (red) and added (green), lists the
+problems found, and lets you download the fixed file. Drag to pan, scroll to zoom, double-click to fit.
+
+It runs this same Python tool in the browser using [Pyodide](https://pyodide.org). The first visit
+downloads about 11 MB (Python and its libraries), which the browser then caches. Expect roughly half
+the speed of normal Python: a few seconds for a typical cut file, around 8 s for 10,000 lines.
+
+To try it on your own computer, run this from the project folder and open http://127.0.0.1:8765/web/
+
+    python3 -m http.server 8765 --bind 127.0.0.1
+
+It can also be published for free with GitHub Pages (Settings → Pages → deploy from the `main`
+branch), and is then at `https://<user>.github.io/<repo>/web/`.
+
 ## Quick start
 
     dxf-check-fix check drawing.dxf            # what is wrong with it?
